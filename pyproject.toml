@@ -31,6 +31,9 @@ testpaths = [
 ]
 pythonpath = ["backend/src"]
 addopts = "-ra"
+markers = [
+    "integration: tests requiring a dedicated PostgreSQL test database",
+]
 
 [tool.ruff]
 line-length = 100
