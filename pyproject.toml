@@ -22,7 +22,10 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
-testpaths = ["backend/tests"]
+testpaths = [
+    "backend/tests",
+    "agents/code-review-agent/tests",
+]
 pythonpath = ["backend/src"]
 addopts = "-ra"
 
