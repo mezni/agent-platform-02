@@ -22,9 +22,6 @@ class AgentRuntime:
         if self.entrypoint.startswith("/"):
             raise InvalidAgentDefinitionError("Runtime entrypoint must be relative.")
 
-        if ".." in self.entrypoint.split("/"):
-            raise InvalidAgentDefinitionError("Runtime entrypoint cannot traverse directories.")
-
 
 @dataclass(frozen=True, slots=True)
 class AgentExecutionConfig:

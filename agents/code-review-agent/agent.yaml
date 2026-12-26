@@ -1,15 +1,16 @@
+
 apiVersion: platform.company.io/v1
 kind: Agent
 
 metadata:
   name: code-review-agent
   version: "1.0.0"
-  description: "Reviews source code against enterprise standards."
-  owner: developer-productivity
+  description: Deterministic Python code review agent
+  owner: platform-team
   tags:
-    - code-quality
+    - code-review
     - security
-    - developer-tools
+    - quality
 
 spec:
   runtime:
@@ -17,15 +18,21 @@ spec:
     version: "3.12"
     entrypoint: review.py
 
+  execution:
+    timeout_seconds: 30
+
   capabilities:
     - name: code-review
-      description: "Analyze source code against coding standards."
+      description: Analyze source code for review findings.
+
+    - name: security-analysis
+      description: Detect potential hardcoded secrets.
+
+    - name: quality-analysis
+      description: Detect TODO comments.
 
   permissions:
     requested:
       - resource: source
-        actions:
-          - read
+        actions: [read]
 
-  execution:
-    timeout_seconds: 30

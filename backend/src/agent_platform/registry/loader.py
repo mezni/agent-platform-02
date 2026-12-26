@@ -20,10 +20,13 @@ from agent_platform.registry.exceptions import (
 
 
 class AgentDefinitionLoader:
+    """Load and validate declarative agent manifests."""
+
     API_VERSION = "platform.company.io/v1"
     KIND = "Agent"
 
     def load(self, path: Path) -> AgentDefinition:
+        """Load an agent definition from a YAML file."""
         try:
             with path.open("r", encoding="utf-8") as file:
                 raw = yaml.safe_load(file)
@@ -36,6 +39,7 @@ class AgentDefinitionLoader:
             raise InvalidAgentManifestError(f"Cannot load agent manifest '{path}': {exc}") from exc
 
     def from_dict(self, raw: Any) -> AgentDefinition:
+        """Validate a manifest dictionary and create an AgentDefinition."""
         try:
             if not isinstance(raw, dict):
                 raise InvalidAgentManifestError("Agent manifest must be a YAML object.")
@@ -87,17 +91,25 @@ class AgentDefinitionLoader:
             raise InvalidAgentManifestError(f"Invalid agent manifest: {exc}") from exc
 
     def _validate_envelope(self, raw: dict[str, Any]) -> None:
-        if raw.get("apiVersion") != self.API_VERSION:
-            raise InvalidAgentManifestError(f"Unsupported apiVersion: {raw.get('apiVersion')!r}")
+        """Validate the manifest API version and resource kind."""
+        api_version = raw.get("apiVersion")
 
-        if raw.get("kind") != self.KIND:
-            raise InvalidAgentManifestError(f"Expected kind '{self.KIND}'.")
+        if api_version != self.API_VERSION:
+            raise InvalidAgentManifestError(
+                f"Unsupported apiVersion: {api_version!r}. Expected '{self.API_VERSION}'."
+            )
+
+        kind = raw.get("kind")
+
+        if kind != self.KIND:
+            raise InvalidAgentManifestError(f"Expected kind '{self.KIND}', got {kind!r}.")
 
     @staticmethod
     def _required_dict(
         parent: dict[str, Any],
         key: str,
     ) -> dict[str, Any]:
+        """Return a required dictionary field."""
         value = parent.get(key)
 
         if not isinstance(value, dict):
@@ -110,18 +122,20 @@ class AgentDefinitionLoader:
         parent: dict[str, Any],
         key: str,
     ) -> str:
+        """Return a required non-empty string field."""
         value = parent.get(key)
 
         if not isinstance(value, str) or not value.strip():
             raise InvalidAgentManifestError(f"'{key}' must be a non-empty string.")
 
-        return value
+        return value.strip()
 
     @staticmethod
     def _required_int(
         parent: dict[str, Any],
         key: str,
     ) -> int:
+        """Return a required integer field, excluding booleans."""
         value = parent.get(key)
 
         if isinstance(value, bool) or not isinstance(value, int):
@@ -133,21 +147,34 @@ class AgentDefinitionLoader:
         self,
         spec: dict[str, Any],
     ) -> tuple[AgentCapability, ...]:
+        """Parse agent capabilities."""
         values = spec.get("capabilities")
 
         if not isinstance(values, list):
             raise InvalidAgentManifestError("'capabilities' must be a list.")
 
-        result = []
+        result: list[AgentCapability] = []
+        seen_names: set[str] = set()
 
         for item in values:
             if not isinstance(item, dict):
                 raise InvalidAgentManifestError("Each capability must be an object.")
 
+            name = self._required_string(item, "name")
+            description = item.get("description", "")
+
+            if not isinstance(description, str):
+                raise InvalidAgentManifestError("Capability description must be a string.")
+
+            if name in seen_names:
+                raise InvalidAgentManifestError(f"Duplicate capability: '{name}'.")
+
+            seen_names.add(name)
+
             result.append(
                 AgentCapability(
-                    name=self._required_string(item, "name"),
-                    description=item.get("description", ""),
+                    name=name,
+                    description=description.strip(),
                 )
             )
 
@@ -157,18 +184,25 @@ class AgentDefinitionLoader:
         self,
         spec: dict[str, Any],
     ) -> tuple[AgentPermission, ...]:
-        permissions = self._required_dict(spec, "permissions")
+        """Parse requested agent permissions."""
+        permissions = self._required_dict(
+            spec,
+            "permissions",
+        )
+
         values = permissions.get("requested")
 
         if not isinstance(values, list):
             raise InvalidAgentManifestError("'permissions.requested' must be a list.")
 
-        result = []
+        result: list[AgentPermission] = []
+        seen_resources: set[str] = set()
 
         for item in values:
             if not isinstance(item, dict):
                 raise InvalidAgentManifestError("Each permission must be an object.")
 
+            resource = self._required_string(item, "resource")
             actions = item.get("actions")
 
             if (
@@ -180,10 +214,22 @@ class AgentDefinitionLoader:
                     "Permission actions must be a non-empty list of strings."
                 )
 
+            normalized_actions = [action.strip() for action in actions]
+
+            if len(set(normalized_actions)) != len(normalized_actions):
+                raise InvalidAgentManifestError(
+                    f"Duplicate permission action for resource '{resource}'."
+                )
+
+            if resource in seen_resources:
+                raise InvalidAgentManifestError(f"Duplicate permission resource: '{resource}'.")
+
+            seen_resources.add(resource)
+
             result.append(
                 AgentPermission(
-                    resource=self._required_string(item, "resource"),
-                    actions=frozenset(actions),
+                    resource=resource,
+                    actions=frozenset(normalized_actions),
                 )
             )
 
@@ -193,6 +239,7 @@ class AgentDefinitionLoader:
         self,
         metadata: dict[str, Any],
     ) -> tuple[str, ...]:
+        """Parse optional agent metadata tags."""
         values = metadata.get("tags", [])
 
         if not isinstance(values, list) or any(
@@ -200,4 +247,9 @@ class AgentDefinitionLoader:
         ):
             raise InvalidAgentManifestError("'tags' must be a list of non-empty strings.")
 
-        return tuple(values)
+        normalized_tags = tuple(tag.strip() for tag in values)
+
+        if len(set(normalized_tags)) != len(normalized_tags):
+            raise InvalidAgentManifestError("Agent tags must not contain duplicates.")
+
+        return normalized_tags
