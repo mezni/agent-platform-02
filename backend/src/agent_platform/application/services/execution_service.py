@@ -1,6 +1,5 @@
-from typing import Any
-
 from threading import RLock
+from typing import Any
 from uuid import UUID
 
 from agent_platform.domain.agent import AgentDefinition
