@@ -1,0 +1,31 @@
+apiVersion: platform.company.io/v1
+kind: Agent
+
+metadata:
+  name: code-review-agent
+  version: "1.0.0"
+  description: "Reviews source code against enterprise standards."
+  owner: developer-productivity
+  tags:
+    - code-quality
+    - security
+    - developer-tools
+
+spec:
+  runtime:
+    type: python
+    version: "3.12"
+    entrypoint: review.py
+
+  capabilities:
+    - name: code-review
+      description: "Analyze source code against coding standards."
+
+  permissions:
+    requested:
+      - resource: source
+        actions:
+          - read
+
+  execution:
+    timeout_seconds: 30

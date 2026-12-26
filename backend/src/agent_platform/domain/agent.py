@@ -2,6 +2,10 @@ from dataclasses import dataclass, field
 
 from agent_platform.domain.enums import AgentStatus
 from agent_platform.domain.exceptions import InvalidAgentDefinitionError
+from agent_platform.domain.runtime import (
+    AgentExecutionConfig,
+    AgentRuntime,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,9 +40,10 @@ class AgentDefinition:
     version: str
     description: str
     owner: str
-    runtime: str
+    runtime: AgentRuntime
     capabilities: tuple[AgentCapability, ...]
     requested_permissions: tuple[AgentPermission, ...]
+    execution: AgentExecutionConfig = field(default_factory=AgentExecutionConfig)
     status: AgentStatus = AgentStatus.DRAFT
     tags: tuple[str, ...] = ()
 
@@ -47,7 +52,6 @@ class AgentDefinition:
             "name": self.name,
             "version": self.version,
             "owner": self.owner,
-            "runtime": self.runtime,
         }
 
         for field_name, value in required_fields.items():

@@ -14,6 +14,10 @@ from agent_platform.domain.execution import (
     TraceEvent,
 )
 from agent_platform.domain.result import AgentResult, Finding
+from agent_platform.domain.runtime import (
+    AgentExecutionConfig,
+    AgentRuntime,
+)
 
 __all__ = [
     "AgentCapability",
@@ -27,4 +31,6 @@ __all__ = [
     "TraceEvent",
     "AgentResult",
     "Finding",
+    "AgentExecutionConfig",
+    "AgentRuntime",
 ]
