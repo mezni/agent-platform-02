@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     app_name: str = "Agent Platform API"
     api_prefix: str = "/api/v1"
     teams_config_path: Path = REPOSITORY_ROOT / "config" / "teams.json"
+    agents_dir: Path = REPOSITORY_ROOT / "agents"
     model_config = SettingsConfigDict(env_prefix="AGENT_PLATFORM_", env_file=".env", extra="ignore")
 
 
