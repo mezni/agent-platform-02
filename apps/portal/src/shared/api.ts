@@ -27,3 +27,15 @@ export const agentsApi = {
   list: () => request<Agent[]>('/agents'),
   get: (id: string) => request<Agent>(`/agents/${encodeURIComponent(id)}`),
 };
+
+export type KnowledgeSource = { id: string; type: 'filesystem'; path: string };
+export type KnowledgeDomain = {
+  id: string; name: string; description: string; version: string; status: 'active' | 'disabled';
+  visibility: 'team_scoped'; sources: KnowledgeSource[];
+  settings: { supported_formats: string[]; chunk_size: number; chunk_overlap: number };
+  teams: string[]; agents: string[]; document_count: number;
+};
+export const knowledgeApi = {
+  list: () => request<KnowledgeDomain[]>('/knowledge'),
+  get: (id: string) => request<KnowledgeDomain>(`/knowledge/${encodeURIComponent(id)}`),
+};

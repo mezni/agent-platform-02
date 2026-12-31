@@ -84,3 +84,19 @@ The portal's **Agents** page displays the catalog and manifest metadata. The **T
 4. Restart the API and refresh the portal.
 
 A manifest must follow the shape of the existing examples. Unknown fields are rejected to catch configuration mistakes early.
+
+
+## Knowledge Registry (MVP1-03)
+
+Knowledge domains are declared with one `knowledge.json` per directory under `knowledge/`. This increment includes `common`, `app`, and `bi`, a read-only registry API, and a portal page.
+
+API endpoints:
+
+- `GET /api/v1/knowledge`
+- `GET /api/v1/knowledge/{knowledge_id}`
+
+The registry validates manifest structure, safe relative source paths, and directory/manifest ID consistency. The API reports teams that list each domain in `config/teams.json`, agents that declare it in their manifest, and the number of supported documents found under declared source directories.
+
+**Security and scope:** team associations are configuration metadata only in this increment. There is no authentication or runtime authorization enforcement yet. Document ingestion, chunking, embeddings, vector storage, and retrieval are not implemented. Do not treat this registry as an authorization boundary.
+
+Place Markdown, text, or PDF source files in the source folders declared by each manifest.
